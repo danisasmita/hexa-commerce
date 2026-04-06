@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mastering Hexagonal Backend: Step-by-Step Tutorial</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --bg: #f8fafc;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --card-bg: #ffffff;
+            --border: #e2e8f0;
+            --accent: #f59e0b;
+            --success: #16a34a;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        header { text-align: center; margin-bottom: 4rem; }
+
+        h1 { font-size: 2.5rem; color: var(--primary); margin-bottom: 1rem; }
+
+        section {
+            background: var(--card-bg);
+            padding: 3rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 3rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        h2 { font-size: 1.8rem; margin-bottom: 2rem; color: var(--primary-dark); border-bottom: 3px solid var(--bg); padding-bottom: 0.5rem; }
+
+        h3 { font-size: 1.3rem; margin: 2rem 0 1rem 0; color: var(--text); }
+
+        .analogy-box { background: #fffbeb; border-left: 4px solid var(--accent); padding: 1.5rem; margin: 1.5rem 0; border-radius: 8px; }
+
+        .command-block {
+            background: #0f172a;
+            color: #38bdf8;
+            padding: 1.25rem;
+            border-radius: 8px;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 0.95rem;
+            margin: 1rem 0;
+            line-height: 1.5;
+            overflow-x: auto;
+        }
+
+        .command-comment { color: #64748b; }
+
+        .code-explanation {
+            background: #f1f5f9;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            border-left: 3px solid var(--primary);
+        }
+
+        .chapter { margin-bottom: 4rem; }
+
+        .badge-step { background: var(--primary); color: white; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem; margin-right: 0.5rem; }
+
+        @media screen and (max-width: 768px) {
+            section { padding: 1.5rem; }
+            h1 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Tutorial Lengkap: Membangun Backend Hexagonal</h1>
+            <p style="color: var(--text-light)">Panduan Praktis Membuat Aplikasi E-commerce dari Nol (TDD Method)</p>
+        </header>
+
+        <section class="chapter" id="chapter-1">
+            <h2>BAB 1: Inisialisasi & Persiapan</h2>
+            <p>Langkah pertama adalah membuat struktur folder dan mendownload perlengkapan tempur kita.</p>
+
+            <h3>1.1 Buat Folder & Go Mod</h3>
+            <div class="command-block">
+                mkdir -p backend/cmd backend/internal/core/{domain,ports,services} backend/internal/adapters/{inbound,outbound}<br>
+                cd backend<br>
+                go mod init backend
+            </div>
+
+            <h3>1.2 Perlengkapan (Dependencies)</h3>
+            <div class="command-block">
+                <span class="command-comment"># Library utama kita</span><br>
+                go get github.com/gin-gonic/gin &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="command-comment"># Web Framework</span><br>
+                go get gorm.io/gorm &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="command-comment"># ORM Database</span><br>
+                go get github.com/stretchr/testify &nbsp;&nbsp;<span class="command-comment"># Buat Testing</span><br>
+                go get go.uber.org/mock/mockgen &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="command-comment"># Buat Mocking</span>
+            </div>
+        </section>
+
+        <section class="chapter" id="chapter-2">
+            <h2>BAB 2: Membuat "Inti" Aplikasi (Domain & Ports)</h2>
+            <p>Kita menentukan dulu "Siapa" datanya dan "Apa" yang bisa dia lakukan.</p>
+
+            <h3>2.1 Domain (`internal/core/domain/user.go`)</h3>
+            <p>Ini cuma struct biasa tanpa fungsi logic.</p>
+            <div class="command-block" style="color: #e2e8f0;">
+                type User struct {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;ID uint `gorm:"primaryKey"`<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;Email string `gorm:"uniqueIndex"`<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;...<br>
+                }
+            </div>
+
+            <h3>2.2 Ports (`internal/core/ports/outbound/user_repository.go`)</h3>
+            <p>Kita buat **INTERFACE**. Ingat, Core cuma bicara lewat Interface!</p>
+            <div class="command-block" style="color: #e2e8f0;">
+                type UserRepository interface {<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;Create(ctx context.Context, user *domain.User) error<br>
+                &nbsp;&nbsp;&nbsp;&nbsp;GetByEmail(ctx context.Context, email string) (*domain.User, error)<br>
+                }
+            </div>
+        </section>
+
+        <section class="chapter" id="chapter-3">
+            <h2>BAB 3: TDD - Menulis Logika Bisnis (Service)</h2>
+            <p>Di sinilah keajaiban TDD dimulai. Kita paksa Service lulus tes logika.</p>
+
+            <h3>3.1 Buat Mock</h3>
+            <p>Karena kita belum punya Database beneran, kita buatin "Boneka" Database (Mock).</p>
+            <div class="command-block">
+                mockgen -source=internal/core/ports/outbound/user_repository.go -destination=internal/core/ports/outbound/mocks/user_repository_mock.go
+            </div>
+
+            <h3>3.2 Buat Test (`internal/core/services/user_service_test.go`)</h3>
+            <div class="code-explanation">
+                <strong>Logika Tes:</strong> "Jika Repository bilang email belum ada, maka Service harus panggil fungsi Create. Tapi jika Repo bilang email ADA, Service harus balas dengan error 'User Already Exists'."
+            </div>
+
+            <h3>3.3 Implementasi Service</h3>
+            <p>Tulis kode di <code>user_service.go</code> sampai perintah <code>go test</code> kamu berwarna hijau.</p>
+        </section>
+
+        <section class="chapter" id="chapter-4">
+            <h2>BAB 4: TDD - Menulis Lapisan Database (Repository)</h2>
+            <p>Sekarang kita mengetes Query GORM kita benar-benar bekerja di PostgreSQL asli.</p>
+
+            <h3>4.1 Testcontainers</h3>
+            <p>Kita pakai library ini agar saat kita <code>go test</code>, Go akan menyalakan container Postgres sesaat lewat Docker Desktop kamu.</p>
+
+            <h3>4.2 Jalankan Test Repo</h3>
+            <div class="command-block">
+                go test -v ./internal/adapters/outbound/postgres/...
+            </div>
+        </section>
+
+        <section class="chapter" id="chapter-6">
+            <h2>BAB 6: Visual Coverage - Go Tool Cover</h2>
+            <div class="analogy-box">
+                <span class="analogy-title">📊 Rapor Visual (Standard Go)</span>
+                Kita menggunakan alat bawaan Go untuk melihat bagian mana yang sudah dites. Warna 🟢 hijau berarti aman, warna 🔴 merah berarti belum pernah dites (potensi bug).
+            </div>
+
+            <h3>Cara Menjalankan:</h3>
+            <div class="command-block">
+                <span class="command-comment"># 1. Jalankan tes & simpan hasilnya ke file</span><br>
+                go test -coverprofile=coverage.out ./...<br><br>
+                
+                <span class="command-comment"># 2. Buka laporan visual di browser</span><br>
+                go tool cover -html=coverage.out
+            </div>
+            
+            <p><strong>Tips:</strong> Biasakan menjalankan ini setiap kali menambah fitur baru untuk memastikan semua baris kode berwarna hijau.</p>
+        </section>
+
+        <section class="chapter" id="chapter-5">
+            <h2>BAB 5: Wiring & Running (The Grand Finale)</h2>
+            <p>Satukan semua komponen yang sudah lulus tes tadi.</p>
+
+            <div class="step-list">
+                <p><strong>1. Buat `docker-compose.yml`:</strong> Untuk menyalakan DB di luar environment test.</p>
+                <p><strong>2. Buat `pkg/database/postgres.go`:</strong> Logika koneksi GORM.</p>
+                <p><strong>3. Buat `cmd/main.go`:</strong> Hubungkan Repository ke Service, lalu Service ke Handler.</p>
+            </div>
+
+            <h3>Verifikasi Akhir</h3>
+            <div class="command-block">
+                docker-compose up -d &nbsp;&nbsp;<span class="command-comment"># Nyalakan Infra</span><br>
+                go run cmd/main.go &nbsp;&nbsp;&nbsp;<span class="command-comment"># Nyalakan App</span>
+            </div>
+        </section>
+
+        <section class="chapter" id="chapter-7">
+            <h2>BAB 7: Dokumentasi API - Re-generate Swagger</h2>
+            <p>Setiap kali kamu menambah atau mengubah endpoint (seperti @Summary, @Param, dll) di Handler, kamu **WAJIB** men-generate ulang file dokumentasinya.</p>
+
+            <h3>Perintah Generate:</h3>
+            <div class="command-block">
+                <span class="command-comment"># Dari folder backend:</span><br>
+                ~/go/bin/swag init -g cmd/main.go --output docs
+            </div>
+
+            <p><strong>Kenapa?</strong> Jika tidak dijalankan, perubahan yang kamu tulis di komentar Handler tidak akan muncul di halaman <code>/swagger/index.html</code>.</p>
+        </section>
+
+        <div class="footer">
+            <p>Tutorial ini dibuat untuk junior agar mengerti alur 1-2-3-4-5-6-7 dalam membangun fitur.</p>
+        </div>
+    </div>
+</body>
+</html>
